@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapPrize — Photo Contest App Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase JS Client (for live database & photo storage) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-fuchsia-500 to-amber-400 flex items-center justify-center shadow-lg shadow-fuchsia-500/20">
+                    <i class="fa-solid fa-camera-retro text-white text-base"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight leading-none">SnapPrize</h1>
+                    <p class="text-[11px] text-slate-400 font-medium">Photo Contests</p>
+                </div>
+            </div>
+
+            <!-- Vote Balance & Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openModal('buyVotesModal')" class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-full px-3 py-1.5 text-sm font-semibold transition active:scale-95">
+                    <i class="fa-solid fa-bolt text-amber-400"></i>
+                    <span id="voteBalance">10</span>
+                    <span class="hidden sm:inline text-slate-400 font-normal">Votes</span>
+                    <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-bold">+</span>
+                </button>
+                <button onclick="openModal('submitModal')" class="bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 text-white font-semibold text-sm px-3.5 sm:px-4 py-2 rounded-full shadow-lg shadow-fuchsia-600/25 flex items-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Enter Contest</span>
+                    <span class="sm:hidden">Enter</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Hero Featured Contest Banner -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-purple-900 to-fuchsia-900 border border-white/10 p-5 sm:p-8 shadow-2xl">
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-3 max-w-xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm text-xs font-semibold text-amber-300 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        LIVE CONTEST &bull; ENDS IN 2D 14H
+                    </div>
+                    <h2 id="activeContestTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                        Downtown Skylines at Night
+                    </h2>
+                    <p id="activeContestDesc" class="text-sm sm:text-base text-slate-200">
+                        Vote for your favorite downtown skyline night shot or upload your own. Top 3 winners split the live prize pool!
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <div class="bg-black/30 backdrop-blur-sm rounded-2xl px-4 py-2 border border-white/10">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Prize Pool</div>
+                            <div id="activePrizePool" class="text-xl font-extrabold text-amber-400">$500</div>
+                        </div>
+                        <div class="bg-black/30 backdrop-blur-sm rounded-2xl px-4 py-2 border border-white/10">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Entry Fee</div>
+                            <div id="activeEntryFee" class="text-xl font-extrabold text-white">$2.00</div>
+                        </div>
+                        <div class="bg-black/30 backdrop-blur-sm rounded-2xl px-4 py-2 border border-white/10">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Total Votes</div>
+                            <div id="activeTotalVotes" class="text-xl font-extrabold text-emerald-400">1,428</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2.5 shrink-0">
+                    <button onclick="openModal('submitModal')" class="w-full sm:w-auto bg-white text-slate-950 hover:bg-slate-100 font-bold px-6 py-3 rounded-2xl shadow-xl flex items-center justify-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-cloud-arrow-up text-fuchsia-600"></i>
+                        Upload Your Photo
+                    </button>
+                    <button onclick="watchAdForVotes()" class="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold px-6 py-2.5 rounded-2xl flex items-center justify-center gap-2 text-sm transition active:scale-95">
+                        <i class="fa-solid fa-play-circle text-amber-300"></i>
+                        Watch Ad (+3 Free Votes)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Category Tabs & View Switcher -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button onclick="switchContest('skylines')" id="tab-skylines" class="contest-tab whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold bg-fuchsia-600 text-white shadow-md transition">
+                    🌃 City Skylines
+                </button>
+                <button onclick="switchContest('pets')" id="tab-pets" class="contest-tab whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+                    🐶 Cutest Pets
+                </button>
+                <button onclick="switchContest('cars')" id="tab-cars" class="contest-tab whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition">
+                    🏎️ Custom Rides
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+                <button onclick="setView('grid')" id="view-grid" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-white flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-grip"></i> Gallery
+                </button>
+                <button onclick="setView('battle')" id="view-battle" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-bolt-lightning text-fuchsia-400"></i> Battle
+                </button>
+                <button onclick="setView('leaderboard')" id="view-leaderboard" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> Leaderboard
+                </button>
+            </div>
+        </section>
+
+        <!-- Gallery Grid View -->
+        <section id="galleryView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Entries rendered dynamically by JavaScript -->
+        </section>
+
+        <!-- Head-to-Head Battle Mode View (Hidden by default) -->
+        <section id="battleView" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-xl space-y-6">
+            <div class="text-center space-y-1">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-400 text-xs font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-bolt-lightning"></i> Head-to-Head Mode
+                </div>
+                <h3 class="text-2xl font-extrabold text-white">Which Photo Wins?</h3>
+                <p class="text-sm text-slate-400">Tap your favorite shot to cast a vote and load the next matchup!</p>
+            </div>
+            <div id="battleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center relative">
+                <!-- Rendered dynamically -->
+            </div>
+            <div class="flex justify-center pt-2">
+                <button onclick="renderBattle()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm px-5 py-2.5 rounded-full flex items-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-shuffle"></i> Skip Matchup
+                </button>
+            </div>
+        </section>
+
+        <!-- Leaderboard View (Hidden by default) -->
+        <section id="leaderboardView" class="hidden bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-ranking-star text-amber-400"></i> Live Standings
+                    </h3>
+                    <p class="text-xs text-slate-400">Updated instantly as votes come in</p>
+                </div>
+                <span class="text-xs font-semibold text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded-full">Real-time</span>
+            </div>
+            <div id="leaderboardList" class="divide-y divide-slate-800">
+                <!-- Rows rendered dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Owner Revenue Simulator Footer (Shows how YOU make money) -->
+    <footer class="mt-8 border-t border-slate-800 bg-slate-900/60">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+                <span class="font-semibold text-slate-200">Prototype Revenue Tracker (Your Cut):</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <span>Vote Packs Sold: <strong id="revVotePacks" class="text-white">$0.00</strong></span>
+                <span>Entry Fees (30% Cut): <strong id="revEntryFees" class="text-white">$0.00</strong></span>
+                <span>Ad Views: <strong id="revAdRevenue" class="text-white">$0.00</strong></span>
+                <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full font-bold">
+                    Total Earned: <span id="revTotal">$0.00</span>
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal: Buy Extra Votes -->
+    <div id="buyVotesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> Get More Votes
+                </h3>
+                <button onclick="closeModal('buyVotesModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-300">Boost your favorite photos to help them win the prize pool! (Simulated checkout for this prototype)</p>
+
+            <div class="space-y-3">
+                <button onclick="buyVotes(10, 1.99)" class="w-full flex items-center justify-between bg-slate-800 hover:bg-slate-700 border border-slate-700 p-4 rounded-2xl transition active:scale-[0.98]">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-bold text-white">10 Votes Pack</div>
+                            <div class="text-xs text-slate-400">Starter boost</div>
+                        </div>
+                    </div>
+                    <span class="font-extrabold text-emerald-400 text-lg">$1.99</span>
+                </button>
+
+                <button onclick="buyVotes(30, 4.99)" class="w-full flex items-center justify-between bg-gradient-to-r from-fuchsia-900/60 to-slate-800 hover:from-fuchsia-800/70 border border-fuchsia-500/50 p-4 rounded-2xl transition active:scale-[0.98]">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-fuchsia-500/20 text-fuchsia-400 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-bold text-white flex items-center gap-2">
+                                30 Votes Pack <span class="text-[10px] bg-fuchsia-600 text-white px-2 py-0.5 rounded-full">BEST VALUE</span>
+                            </div>
+                            <div class="text-xs text-slate-300">Most popular</div>
+                        </div>
+                    </div>
+                    <span class="font-extrabold text-emerald-400 text-lg">$4.99</span>
+                </button>
+
+                <button onclick="watchAdForVotes(); closeModal('buyVotesModal');" class="w-full flex items-center justify-between bg-slate-800/60 hover:bg-slate-800 border border-dashed border-slate-600 p-4 rounded-2xl transition active:scale-[0.98]">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                            <i class="fa-solid fa-play"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-bold text-white">3 Free Votes</div>
+                            <div class="text-xs text-slate-400">Watch a quick 5s demo ad</div>
+                        </div>
+                    </div>
+                    <span class="font-bold text-sky-400 text-sm">FREE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Submit Photo Entry -->
+    <div id="submitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-camera text-fuchsia-400"></i> Enter Contest
+                </h3>
+                <button onclick="closeModal('submitModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitEntry(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Photo Title</label>
+                    <input type="text" id="entryTitleInput" required placeholder="e.g., Miami Sky on Fire" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Your Name / Handle</label>
+                    <input type="text" id="entryAuthorInput" required placeholder="e.g., @alex_shots" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Select Photo (Demo Upload)</label>
+                    <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">
+                        <input type="file" id="entryFileInput" accept="image/*" class="text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-fuchsia-600 file:text-white hover:file:bg-fuchsia-500 w-full">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">No file? No problem—we'll auto-generate a sample photo for the demo.</p>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex items-center justify-between text-sm">
+                    <span class="text-slate-300">Entry Fee (Adds to Prize Pool)</span>
+                    <span id="modalFeeDisplay" class="font-bold text-amber-400">$2.00</span>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 text-white font-bold py-3 rounded-2xl shadow-lg shadow-fuchsia-600/25 transition active:scale-[0.98]">
+                    Pay Entry Fee &amp; Submit Photo
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-sm font-semibold transition">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Action completed!</span>
+    </div>
+
+    <script>
+        // --- Live Backend & Payment Configuration ---
+        // Paste your keys from Supabase (Project Settings -> API) and Stripe Payment Links here.
+        // While placeholders are present, the app safely runs in local Demo Mode.
+        const CONFIG = {
+            SUPABASE_URL: 'YOUR_SUPABASE_URL',
+            SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY',
+            STORAGE_BUCKET: 'contest-photos',
+            STRIPE_LINKS: {
+                entryFee: 'https://buy.stripe.com/5kQdR90SAgxn7vTeqm1wY00',
+                votes10: 'https://buy.stripe.com/00wdR930Ich76rPdmi1wY01',
+                votes30: 'https://buy.stripe.com/fZu6oH58Q1Ct5nL9621wY02'
+            }
+        };
+
+        const isSupabaseConfigured =
+            CONFIG.SUPABASE_URL.startsWith('http') &&
+            !CONFIG.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE');
+
+        const supabaseClient = isSupabaseConfigured
+            ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY)
+            : null;
+
+        // --- App State ---
+        let voteBalance = 10;
+        let currentContestKey = 'skylines';
+        let currentView = 'grid';
+
+        // Revenue Tracker (demonstrating app owner monetization)
+        const revenue = {
+            votePacks: 0,
+            entryFees: 0,
+            adViews: 0
+        };
+
+        // Contest Data with reliable placeholder fallback SVG/images
+        const contests = {
+            skylines: {
+                title: 'Downtown Skylines at Night',
+                desc: 'Vote for your favorite downtown skyline night shot or upload your own. Top 3 winners split the live prize pool!',
+                prizePool: 500,
+                entryFee: 2.00,
+                entries: [
+                    {
+                        id: 1,
+                        title: 'Neon Reflections on the River',
+                        author: '@night_frames',
+                        votes: 542,
+                        img: 'https://placehold.co/600x450/0f172a/38bdf8?text=Riverfront+Skyline',
+                        bg: 'from-slate-900 via-indigo-900 to-sky-700'
+                    },
+                    {
+                        id: 2,
+                        title: 'Midnight High-Rise Glow',
+                        author: '@metro_lens',
+                        votes: 489,
+                        img: 'https://placehold.co/600x450/1e1b4b/f472b6?text=Midnight+Towers',
+                        bg: 'from-indigo-950 via-purple-900 to-pink-700'
+                    },
+                    {
+                        id: 3,
+                        title: 'Downtown Bridge & Lights',
+                        author: '@urban_exposure',
+                        votes: 397,
+                        img: 'https://placehold.co/600x450/111827/fbbf24?text=City+Bridge+Night',
+                        bg: 'from-gray-900 via-blue-900 to-amber-600'
+                    }
+                ]
+            },
+            pets: {
+                title: 'Cutest Pets Showdown',
+                desc: 'Show off your furry best friend! The photo with the most votes wins the weekly cash prize.',
+                prizePool: 350,
+                entryFee: 1.50,
+                entries: [
+                    {
+                        id: 4,
+                        title: 'Golden Retriever Smile',
+                        author: '@buddy_and_me',
+                        votes: 612,
+                        img: 'https://placehold.co/600x450/b45309/fef3c7?text=Happy+Golden',
+                        bg: 'from-amber-600 via-yellow-500 to-orange-400'
+                    },
+                    {
+                        id: 5,
+                        title: 'Sleepy Tabby Kitten',
+                        author: '@catmom_99',
+                        votes: 504,
+                        img: 'https://placehold.co/600x450/0f766e/ccfbf1?text=Sleepy+Kitten',
+                        bg: 'from-teal-700 via-emerald-600 to-cyan-500'
+                    },
+                    {
+                        id: 6,
+                        title: 'Corgi in a Hoodie',
+                        author: '@shortlegs_club',
+                        votes: 421,
+                        img: 'https://placehold.co/600x450/be185d/fce7f3?text=Corgi+Hoodie',
+                        bg: 'from-pink-700 via-rose-600 to-orange-400'
+                    }
+                ]
+            },
+            cars: {
+                title: 'Custom Rides & Classics',
+                desc: 'Cleanest builds, classic muscle, and weekend cruisers. Vote for your favorite machine!',
+                prizePool: 750,
+                entryFee: 3.00,
+                entries: [
+                    {
+                        id: 7,
+                        title: '69 Fastback Restoration',
+                        author: '@v8_garage',
+                        votes: 730,
+                        img: 'https://placehold.co/600x450/1e293b/38bdf8?text=Classic+Fastback',
+                        bg: 'from-slate-800 via-blue-800 to-cyan-600'
+                    },
+                    {
+                        id: 8,
+                        title: 'Midnight JDM Coupe',
+                        author: '@turbo_nights',
+                        votes: 685,
+                        img: 'https://placehold.co/600x450/3b0764/e879f9?text=Midnight+Coupe',
+                        bg: 'from-purple-900 via-fuchsia-700 to-pink-600'
+                    },
+                    {
+                        id: 9,
+                        title: 'Matte Black Off-Roader',
+                        author: '@trail_rig',
+                        votes: 512,
+                        img: 'https://placehold.co/600x450/14532d/86efac?text=Trail+Rig',
+                        bg: 'from-emerald-900 via-green-700 to-lime-600'
+                    }
+                ]
+            }
+        };
+
+        // --- Render Functions ---
+        function renderContestHeader() {
+            const contest = contests[currentContestKey];
+            const totalVotes = contest.entries.reduce((sum, e) => sum + e.votes, 0);
+
+            document.getElementById('activeContestTitle').textContent = contest.title;
+            document.getElementById('activeContestDesc').textContent = contest.desc;
+            document.getElementById('activePrizePool').textContent = `$${contest.prizePool.toLocaleString()}`;
+            document.getElementById('activeEntryFee').textContent = `$${contest.entryFee.toFixed(2)}`;
+            document.getElementById('modalFeeDisplay').textContent = `$${contest.entryFee.toFixed(2)}`;
+            document.getElementById('activeTotalVotes').textContent = totalVotes.toLocaleString();
+            document.getElementById('voteBalance').textContent = voteBalance;
+        }
+
+        function renderGallery() {
+            const container = document.getElementById('galleryView');
+            const entries = [...contests[currentContestKey].entries].sort((a, b) => b.votes - a.votes);
+
+            container.innerHTML = entries.map((entry, index) => {
+                const rankBadge = index === 0
+                    ? '<span class="bg-amber-400 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-full shadow"><i class="fa-solid fa-crown mr-1"></i>#1</span>'
+                    : `<span class="bg-black/60 backdrop-blur-sm text-white font-bold text-xs px-2.5 py-1 rounded-full">#${index + 1}</span>`;
+
+                return `
+                    <article class="group bg-slate-900 border border-slate-800 hover:border-fuchsia-500/50 rounded-3xl overflow-hidden shadow-lg flex flex-col transition">
+                        <div class="relative aspect-[4/3] bg-gradient-to-br ${entry.bg} overflow-hidden">
+                            <img src="${entry.img}" alt="${entry.title}" onerror="this.style.opacity='0'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <div class="absolute top-3 left-3">${rankBadge}</div>
+                            <div class="absolute bottom-3 right-3 bg-black/70 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-white/10">
+                                <i class="fa-solid fa-heart text-pink-500"></i>
+                                <span>${entry.votes.toLocaleString()}</span>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-center justify-between gap-3 mt-auto">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-white truncate">${entry.title}</h3>
+                                <p class="text-xs text-slate-400 truncate">${entry.author}</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="copyShareLink(${entry.id}, '${entry.title.replace(/'/g, "\\'")}')" title="Copy Share Link" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2.5 rounded-xl transition active:scale-95">
+                                    <i class="fa-solid fa-share-nodes"></i>
+                                </button>
+                                <button onclick="castVote(${entry.id})" class="bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-fuchsia-600/20 flex items-center gap-1.5 transition active:scale-95">
+                                    <i class="fa-solid fa-bolt text-amber-300"></i>
+                                    Vote
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderBattle() {
+            const container = document.getElementById('battleContainer');
+            const entries = contests[currentContestKey].entries;
+            if (entries.length < 2) {
+                container.innerHTML = `<p class="col-span-2 text-center text-slate-400 py-8">Add at least 2 photos to start a battle!</p>`;
+                return;
+            }
+            const shuffled = [...entries].sort(() => 0.5 - Math.random());
+            const left = shuffled[0];
+            const right = shuffled[1];
+
+            const buildCard = (entry) => `
+                <button onclick="voteBattle(${entry.id})" class="group text-left bg-slate-950 border-2 border-slate-800 hover:border-fuchsia-500 rounded-3xl overflow-hidden shadow-lg transition transform hover:-translate-y-1 active:scale-[0.98] flex flex-col w-full">
+                    <div class="relative aspect-[4/3] bg-gradient-to-br ${entry.bg} overflow-hidden w-full">
+                        <img src="${entry.img}" alt="${entry.title}" onerror="this.style.opacity='0'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4">
+                            <span class="bg-fuchsia-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt text-amber-300"></i> Tap to Vote
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex items-center justify-between gap-2 w-full">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-white truncate text-base">${entry.title}</h4>
+                            <p class="text-xs text-slate-400 truncate">${entry.author}</p>
+                        </div>
+                        <span class="text-xs font-bold text-pink-400 shrink-0"><i class="fa-solid fa-heart mr-1"></i>${entry.votes.toLocaleString()}</span>
+                    </div>
+                </button>
+            `;
+
+            container.innerHTML = `
+                ${buildCard(left)}
+                <div class="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-amber-400 text-slate-950 font-black text-sm items-center justify-center shadow-2xl border-4 border-slate-900">VS</div>
+                ${buildCard(right)}
+            `;
+        }
+
+        function voteBattle(entryId) {
+            castVote(entryId);
+            if (voteBalance > 0 || true) {
+                renderBattle();
+            }
+        }
+
+        function copyShareLink(entryId, title) {
+            const shareUrl = `https://snapprize.app/contest/${currentContestKey}/entry/${entryId}`;
+            const tempInput = document.createElement('input');
+            tempInput.value = shareUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Share link copied for "${title}"!`, 'success');
+            } catch (err) {
+                showToast('Could not copy link in this browser.', 'warning');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboardList');
+            const entries = [...contests[currentContestKey].entries].sort((a, b) => b.votes - a.votes);
+            const maxVotes = Math.max(...entries.map(e => e.votes), 1);
+
+            list.innerHTML = entries.map((entry, index) => {
+                const percent = Math.round((entry.votes / maxVotes) * 100);
+                const rankColor = index === 0 ? 'text-amber-400' : index === 1 ? 'text-slate-300' : index === 2 ? 'text-amber-600' : 'text-slate-500';
+                return `
+                    <div class="p-4 sm:px-6 flex items-center gap-4 hover:bg-slate-800/50 transition">
+                        <div class="w-8 text-center font-extrabold text-xl ${rankColor}">#${index + 1}</div>
+                        <img src="${entry.img}" alt="${entry.title}" onerror="this.src='https://placehold.co/80x80/1e293b/ffffff?text=Pic'" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <h4 class="font-bold text-white truncate">${entry.title}</h4>
+                                <span class="font-extrabold text-emerald-400 text-sm shrink-0">${entry.votes.toLocaleString()} votes</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-fuchsia-500 to-amber-400 rounded-full" style="width: ${percent}%"></div>
+                                </div>
+                                <span class="text-xs text-slate-400 hidden sm:inline">${entry.author}</span>
+                            </div>
+                        </div>
+                        <button onclick="castVote(${entry.id})" class="bg-slate-800 hover:bg-fuchsia-600 text-white text-xs font-bold px-3 py-2 rounded-xl transition shrink-0">
+                            +1 Vote
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateRevenueUI() {
+            const total = revenue.votePacks + revenue.entryFees + revenue.adViews;
+            document.getElementById('revVotePacks').textContent = `$${revenue.votePacks.toFixed(2)}`;
+            document.getElementById('revEntryFees').textContent = `$${revenue.entryFees.toFixed(2)}`;
+            document.getElementById('revAdRevenue').textContent = `$${revenue.adViews.toFixed(2)}`;
+            document.getElementById('revTotal').textContent = `$${total.toFixed(2)}`;
+        }
+
+        function renderAll() {
+            renderContestHeader();
+            renderGallery();
+            renderLeaderboard();
+            updateRevenueUI();
+        }
+
+        // --- User Interactions ---
+        async function castVote(entryId) {
+            if (voteBalance <= 0) {
+                showToast('Out of votes! Grab a pack or watch an ad.', 'warning');
+                openModal('buyVotesModal');
+                return;
+            }
+            const entry = contests[currentContestKey].entries.find(e => e.id === entryId);
+            if (!entry) return;
+
+            voteBalance -= 1;
+            entry.votes += 1;
+            renderAll();
+            showToast(`Voted for "${entry.title}"!`, 'success');
+
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('entries')
+                        .update({ votes: entry.votes })
+                        .eq('id', entry.id);
+                    if (error) console.error('Supabase vote sync error:', error);
+                } catch (err) {
+                    console.error('Supabase error:', err);
+                }
+            }
+        }
+
+        function buyVotes(amount, price) {
+            const stripeLink = amount === 10
+                ? CONFIG.STRIPE_LINKS.votes10
+                : CONFIG.STRIPE_LINKS.votes30;
+
+            if (stripeLink && stripeLink.startsWith('http')) {
+                window.location.href = stripeLink;
+                return;
+            }
+
+            voteBalance += amount;
+            revenue.votePacks += price;
+            closeModal('buyVotesModal');
+            renderAll();
+            showToast(`+${amount} votes added! (Demo revenue: +$${price.toFixed(2)})`, 'success');
+        }
+
+        function watchAdForVotes() {
+        async function submitEntry(event) {
+            event.preventDefault();
+            const title = document.getElementById('entryTitleInput').value.trim();
+            const author = document.getElementById('entryAuthorInput').value.trim();
+            const fileInput = document.getElementById('entryFileInput');
+            const contest = contests[currentContestKey];
+            const cleanAuthor = author.startsWith('@') ? author : '@' + author;
+
+            // Split entry fee: 70% to prize pool, 30% to you (platform)
+            const platformCut = contest.entryFee * 0.30;
+            contest.prizePool += Math.round(contest.entryFee * 0.70);
+            revenue.entryFees += platformCut;
+
+            const finalizeUI = (imgUrl, recordId) => {
+                contest.entries.unshift({
+                    id: recordId || Date.now(),
+                    title: title,
+                    author: cleanAuthor,
+                    votes: 1,
+                    img: imgUrl,
+                    bg: 'from-fuchsia-700 via-purple-700 to-indigo-700'
+                });
+                closeModal('submitModal');
+                document.getElementById('entryTitleInput').value = '';
+                document.getElementById('entryAuthorInput').value = '';
+                fileInput.value = '';
+                renderAll();
+                showToast(`"${title}" is now live in the contest!`, 'success');
+
+                if (CONFIG.STRIPE_LINKS.entryFee.startsWith('http')) {
+                    setTimeout(() => {
+                        window.location.href = CONFIG.STRIPE_LINKS.entryFee;
+                    }, 900);
+                }
+            };
+
+            const file = fileInput.files && fileInput.files[0];
+
+            if (supabaseClient) {
+                try {
+                    let publicImageUrl = `https://placehold.co/600x450/a21caf/fef08a?text=${encodeURIComponent(title.slice(0, 18))}`;
+
+                    if (file) {
+                        const fileExt = file.name.split('.').pop();
+                        const filePath = `${currentContestKey}/${Date.now()}.${fileExt}`;
+                        const { error: uploadError } = await supabaseClient.storage
+                            .from(CONFIG.STORAGE_BUCKET)
+                            .upload(filePath, file);
+                        if (!uploadError) {
+                            const { data } = supabaseClient.storage
+                                .from(CONFIG.STORAGE_BUCKET)
+                                .getPublicUrl(filePath);
+                            publicImageUrl = data.publicUrl;
+                        }
+                    }
+
+                    const { data: inserted, error: insertError } = await supabaseClient
+                        .from('entries')
+                        .insert([{
+                            contest_key: currentContestKey,
+                            title: title,
+                            author: cleanAuthor,
+                            image_url: publicImageUrl,
+                            votes: 1
+                        }])
+                        .select()
+                        .single();
+
+                    if (!insertError && inserted) {
+                        finalizeUI(inserted.image_url, inserted.id);
+                        return;
+                    }
+                } catch (err) {
+                    console.error('Supabase submit error:', err);
+                }
+            }
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeUI(e.target.result);
+                reader.readAsDataURL(file);
+            } else {
+                const safeText = encodeURIComponent(title.slice(0, 18));
+                finalizeUI(`https://placehold.co/600x450/a21caf/fef08a?text=${safeText}`);
+            }
+        }
+
+        async function loadEntriesFromSupabase() {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('entries')
+                    .select('*')
+                    .eq('contest_key', currentContestKey)
+                    .order('votes', { ascending: false });
+
+                if (!error && data && data.length > 0) {
+                    contests[currentContestKey].entries = data.map(row => ({
+                        id: row.id,
+                        title: row.title,
+                        author: row.author,
+                        votes: row.votes,
+                        img: row.image_url,
+                        bg: 'from-slate-900 via-indigo-900 to-sky-700'
+                    }));
+                    renderAll();
+                }
+            } catch (err) {
+                console.error('Supabase fetch error:', err);
+            }
+        }
+
+        function handleStripeRedirect() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('payment') === 'success') {
+                const type = params.get('type');
+                if (type === '10votes') {
+                    voteBalance += 10;
+                    showToast('Payment successful! +10 votes added.', 'success');
+                } else if (type === '30votes') {
+                    voteBalance += 30;
+                    showToast('Payment successful! +30 votes added.', 'success');
+                } else {
+                    showToast('Payment successful! Thank you for entering.', 'success');
+                }
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function switchContest(key) {
+            currentContestKey = key;
+            document.querySelectorAll('.contest-tab').forEach(btn => {
+                btn.className = 'contest-tab whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition';
+            });
+            const activeBtn = document.getElementById(`tab-${key}`);
+            activeBtn.className = 'contest-tab whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold bg-fuchsia-600 text-white shadow-md transition';
+            renderAll();
+            loadEntriesFromSupabase();
+        }
+
+        function setView(view) {
+            currentView = view;
+            const gallery = document.getElementById('galleryView');
+            const battle = document.getElementById('battleView');
+            const leaderboard = document.getElementById('leaderboardView');
+            const gridBtn = document.getElementById('view-grid');
+            const battleBtn = document.getElementById('view-battle');
+            const lbBtn = document.getElementById('view-leaderboard');
+
+            const activeClass = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-white flex items-center gap-1.5 transition';
+            const inactiveClass = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 flex items-center gap-1.5 transition';
+
+            gallery.classList.toggle('hidden', view !== 'grid');
+            battle.classList.toggle('hidden', view !== 'battle');
+            leaderboard.classList.toggle('hidden', view !== 'leaderboard');
+
+            gridBtn.className = view === 'grid' ? activeClass : inactiveClass;
+            battleBtn.className = view === 'battle' ? activeClass : inactiveClass;
+            lbBtn.className = view === 'leaderboard' ? activeClass : inactiveClass;
+
+            if (view === 'battle') {
+                renderBattle();
+            }
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimer;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMessage').textContent = message;
+
+            icon.className = type === 'success'
+                ? 'fa-solid fa-circle-check text-emerald-400'
+                : type === 'warning'
+                    ? 'fa-solid fa-triangle-exclamation text-amber-400'
+                    : 'fa-solid fa-circle-info text-sky-400';
+
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        // Initialize app on load
+        window.onload = function () {
+            handleStripeRedirect();
+            renderAll();
+            loadEntriesFromSupabase();
+        };
+    </script>
+</body>
+</html>
