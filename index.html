@@ -1,11 +1,12 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SnapPrize — Photo Contest App Prototype</title>
-    <!-- Local compiled Tailwind CSS -->
-    <link rel="stylesheet" href="styles.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +15,17 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Supabase JS Client (for live database & photo storage) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
 
@@ -290,8 +302,8 @@
         // Paste your keys from Supabase (Project Settings -> API) and Stripe Payment Links here.
         // While placeholders are present, the app safely runs in local Demo Mode.
         const CONFIG = {
-            SUPABASE_URL: 'YOUR_SUPABASE_URL',
-            SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY',
+            SUPABASE_URL: 'https://gppgjybvesywiiqflpw.supabase.co',
+            SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwcGdqeWJ2ZXN5d2lpb3FmbHB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODA3NzUsImV4cCI6MjExMzQ1Njc3NX0.EUPZk-1d7sa9gVbuaoCTFuBQfNwhfOdJpdwY62Dj2Vc',
             STORAGE_BUCKET: 'contest-photos',
             STRIPE_LINKS: {
                 entryFee: 'https://buy.stripe.com/5kQdR90SAgxn7vTeqm1wY00',
@@ -320,11 +332,6 @@
             adViews: 0
         };
 
-        function makePlaceholder(title, background, foreground) {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"><rect width="600" height="450" fill="${background}"/><circle cx="300" cy="190" r="75" fill="${foreground}" opacity=".18"/><path d="M245 205l40-42 32 34 28-26 58 62H197z" fill="${foreground}" opacity=".7"/><text x="300" y="330" text-anchor="middle" fill="${foreground}" font-family="Arial,sans-serif" font-size="28" font-weight="700">${title}</text></svg>`;
-            return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-        }
-
         // Contest Data with reliable placeholder fallback SVG/images
         const contests = {
             skylines: {
@@ -338,7 +345,7 @@
                         title: 'Neon Reflections on the River',
                         author: '@night_frames',
                         votes: 542,
-                        img: makePlaceholder('Riverfront Skyline', '#0f172a', '#38bdf8'),
+                        img: 'https://placehold.co/600x450/0f172a/38bdf8?text=Riverfront+Skyline',
                         bg: 'from-slate-900 via-indigo-900 to-sky-700'
                     },
                     {
@@ -346,7 +353,7 @@
                         title: 'Midnight High-Rise Glow',
                         author: '@metro_lens',
                         votes: 489,
-                        img: makePlaceholder('Midnight Towers', '#1e1b4b', '#f472b6'),
+                        img: 'https://placehold.co/600x450/1e1b4b/f472b6?text=Midnight+Towers',
                         bg: 'from-indigo-950 via-purple-900 to-pink-700'
                     },
                     {
@@ -354,7 +361,7 @@
                         title: 'Downtown Bridge & Lights',
                         author: '@urban_exposure',
                         votes: 397,
-                        img: makePlaceholder('City Bridge Night', '#111827', '#fbbf24'),
+                        img: 'https://placehold.co/600x450/111827/fbbf24?text=City+Bridge+Night',
                         bg: 'from-gray-900 via-blue-900 to-amber-600'
                     }
                 ]
@@ -370,7 +377,7 @@
                         title: 'Golden Retriever Smile',
                         author: '@buddy_and_me',
                         votes: 612,
-                        img: makePlaceholder('Happy Golden', '#b45309', '#fef3c7'),
+                        img: 'https://placehold.co/600x450/b45309/fef3c7?text=Happy+Golden',
                         bg: 'from-amber-600 via-yellow-500 to-orange-400'
                     },
                     {
@@ -378,7 +385,7 @@
                         title: 'Sleepy Tabby Kitten',
                         author: '@catmom_99',
                         votes: 504,
-                        img: makePlaceholder('Sleepy Kitten', '#0f766e', '#ccfbf1'),
+                        img: 'https://placehold.co/600x450/0f766e/ccfbf1?text=Sleepy+Kitten',
                         bg: 'from-teal-700 via-emerald-600 to-cyan-500'
                     },
                     {
@@ -386,7 +393,7 @@
                         title: 'Corgi in a Hoodie',
                         author: '@shortlegs_club',
                         votes: 421,
-                        img: makePlaceholder('Corgi Hoodie', '#be185d', '#fce7f3'),
+                        img: 'https://placehold.co/600x450/be185d/fce7f3?text=Corgi+Hoodie',
                         bg: 'from-pink-700 via-rose-600 to-orange-400'
                     }
                 ]
@@ -402,7 +409,7 @@
                         title: '69 Fastback Restoration',
                         author: '@v8_garage',
                         votes: 730,
-                        img: makePlaceholder('Classic Fastback', '#1e293b', '#38bdf8'),
+                        img: 'https://placehold.co/600x450/1e293b/38bdf8?text=Classic+Fastback',
                         bg: 'from-slate-800 via-blue-800 to-cyan-600'
                     },
                     {
@@ -410,7 +417,7 @@
                         title: 'Midnight JDM Coupe',
                         author: '@turbo_nights',
                         votes: 685,
-                        img: makePlaceholder('Midnight Coupe', '#3b0764', '#e879f9'),
+                        img: 'https://placehold.co/600x450/3b0764/e879f9?text=Midnight+Coupe',
                         bg: 'from-purple-900 via-fuchsia-700 to-pink-600'
                     },
                     {
@@ -418,7 +425,7 @@
                         title: 'Matte Black Off-Roader',
                         author: '@trail_rig',
                         votes: 512,
-                        img: makePlaceholder('Trail Rig', '#14532d', '#86efac'),
+                        img: 'https://placehold.co/600x450/14532d/86efac?text=Trail+Rig',
                         bg: 'from-emerald-900 via-green-700 to-lime-600'
                     }
                 ]
@@ -549,7 +556,7 @@
                 return `
                     <div class="p-4 sm:px-6 flex items-center gap-4 hover:bg-slate-800/50 transition">
                         <div class="w-8 text-center font-extrabold text-xl ${rankColor}">#${index + 1}</div>
-                        <img src="${entry.img}" alt="${entry.title}" onerror="this.src=makePlaceholder('Photo','#1e293b','#ffffff')" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0">
+                        <img src="${entry.img}" alt="${entry.title}" onerror="this.src='https://placehold.co/80x80/1e293b/ffffff?text=Pic'" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0">
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2 mb-1">
                                 <h4 class="font-bold text-white truncate">${entry.title}</h4>
@@ -631,10 +638,13 @@
         }
 
         function watchAdForVotes() {
-            voteBalance += 3;
-            revenue.adViews += 0.15;
-            renderAll();
-            showToast('Ad watched! 3 free votes added.', 'success');
+            showToast('Playing short demo ad...', 'info');
+            setTimeout(() => {
+                voteBalance += 3;
+                revenue.adViews += 0.05;
+                renderAll();
+                showToast('+3 free votes earned! (Demo ad revenue: +$0.05)', 'success');
+            }, 1500);
         }
 
         async function submitEntry(event) {
@@ -677,7 +687,7 @@
 
             if (supabaseClient) {
                 try {
-                    let publicImageUrl = makePlaceholder(title.slice(0, 18), '#a21caf', '#fef08a');
+                    let publicImageUrl = `https://placehold.co/600x450/a21caf/fef08a?text=${encodeURIComponent(title.slice(0, 18))}`;
 
                     if (file) {
                         const fileExt = file.name.split('.').pop();
@@ -720,7 +730,7 @@
                 reader.readAsDataURL(file);
             } else {
                 const safeText = encodeURIComponent(title.slice(0, 18));
-                finalizeUI(makePlaceholder(title.slice(0, 18), '#a21caf', '#fef08a'));
+                finalizeUI(`https://placehold.co/600x450/a21caf/fef08a?text=${safeText}`);
             }
         }
 
@@ -845,3 +855,4 @@
     </script>
 </body>
 </html>
+```
